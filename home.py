@@ -9,6 +9,25 @@ st.set_page_config(page_title="Olist 이커머스 대시보드", page_icon="🛒
 render_sidebar_footer()
 inject_kpi_style()
 
+st.markdown("""
+<style>
+div[data-testid="column"] { display: flex; }
+div[data-testid="column"] > div { width: 100%; }
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    height: 100%;
+    display: flex;
+}
+div[data-testid="stVerticalBlockBorderWrapper"] > div {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+div.stAlert {
+    min-height: 108px;
+}
+</style>
+""", unsafe_allow_html=True)
+
 st.title("Olist 브라질 이커머스 분석 대시보드")
 st.caption("왼쪽 사이드바 또는 아래 카드를 눌러 화면을 이동하세요.")
 st.divider()
@@ -17,7 +36,12 @@ DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 
 def safe_read(path):
     full = os.path.join(DATA_DIR, path)
-    return pd.read_csv(full) if os.path.exists(full) else None
+    if not os.path.exists(full):
+        return None
+    try:
+        return pd.read_csv(full)
+    except UnicodeDecodeError:
+        return pd.read_csv(full, encoding="cp949")
 
 pacing = safe_read("sales/pacing_headline.csv")
 repeat = safe_read("customer/repeat_rate.csv")
@@ -30,35 +54,33 @@ col1, col2, col3 = st.columns(3)
 with col1:
     with st.container(border=True):
         st.markdown("### 👥 고객")
-        if repeat is not None:
-            st.metric("재구매율", f"{repeat['repeat_rate_all'].mean():.2f}%")
-        else:
-            st.metric("재구매율", "—")
+        st.markdown(f"""
+            <div style="min-height:98px;">
+                <div style="font-size:0.875rem; color:rgba(49,51,63,0.6); margin-bottom:2px;">재구매율</div>
+                <div style="font-size:2.25rem; font-weight:600; line-height:1.2; margin-bottom:8px;">
+                    {f"{repeat['repeat_rate_all'].mean():.2f}%" if repeat is not None else "—"}
+                </div>
+            </div>
+        """, unsafe_allow_html=True)
 
-        if monthly_share is not None and "Delivery-Disappointed" in monthly_share.columns:
-            start = monthly_share["Delivery-Disappointed"].iloc[0]
-            end = monthly_share["Delivery-Disappointed"].iloc[-1]
-            diff = end - start
-            if diff > 1:
-                st.markdown(f"🔴 **배송실망군 매출비중 증가 추세** ({start:.1f}% → {end:.1f}%)")
-            else:
-                st.markdown(f"🟢 배송실망군 매출비중 안정적 ({start:.1f}% → {end:.1f}%)")
+        st.error("🚨 **문제: 낮은 재구매율**\n\n전체 고객 재구매율이 3.01%로 매우 낮은 문제를 확인")
         st.page_link("pages/1_고객.py", label="화면 열기", icon="➡️")
 
 # ── 상품·배송 ──
 with col2:
     with st.container(border=True):
         st.markdown("### 📦 상품·배송")
-        if sla is not None:
-            overall_viol = 8.11  # 원본 orders 기준 검증값
-            median_viol = sla["위반율(%)"].median() if "위반율(%)" in sla.columns else sla.get("초과율(%)", pd.Series()).median()
-            st.metric("배송 예정일 초과율", f"{overall_viol:.2f}%")
-            if overall_viol > 7:
-                st.markdown("🔴 **평균 대비 높은 편** — 지역별 세부 확인 필요")
-            else:
-                st.markdown("🟢 양호한 수준")
-        else:
-            st.metric("배송 예정일 초과율", "—")
+        overall_viol = 8.11  # 원본 orders 기준 검증값
+        st.markdown(f"""
+            <div style="min-height:98px;">
+                <div style="font-size:0.875rem; color:rgba(49,51,63,0.6); margin-bottom:2px;">배송 예정일 초과율</div>
+                <div style="font-size:2.25rem; font-weight:600; line-height:1.2; margin-bottom:8px;">
+                    {f"{overall_viol:.2f}%" if sla is not None else "—"}
+                </div>
+            </div>
+        """, unsafe_allow_html=True)
+
+        st.error("🚨 **문제: 배송 지연 → 만족도 하락**\n\n배송 지연이 만족도를 낮추고, 지연된 건의 매출 비중이 커지는 추세를 확인")
         st.page_link("pages/2_상품_배송.py", label="화면 열기", icon="➡️")
 
 # ── 매출 ──
@@ -67,11 +89,17 @@ with col3:
         st.markdown("### 📈 매출")
         if pacing is not None:
             p = pacing.iloc[0]
-            delta = p["목표대비(%)"] - 100
-            st.metric("이번 달 마감 예상", f"R$ {p['마감예상']:,.0f}",
-                      delta=f"{delta:+.1f}%p (전월 대비)")
+            revenue_text = f"R$ {p['마감예상']:,.0f}"
         else:
-            st.metric("이번 달 마감 예상", "—")
+            revenue_text = "—"
+        st.markdown(f"""
+            <div style="min-height:98px;">
+                <div style="font-size:0.875rem; color:rgba(49,51,63,0.6); margin-bottom:2px;">이번 달 예상 매출</div>
+                <div style="font-size:2.25rem; font-weight:600; line-height:1.2; margin-bottom:8px;">{revenue_text}</div>
+            </div>
+        """, unsafe_allow_html=True)
+
+        st.error("🚨 **문제: 매출 변동성 커 목표 가늠 어려움**\n\n주말 매출이 평일의 74%로 변동성이 커 월말 목표 달성 여부 확인 어려움")
         st.page_link("pages/3_매출.py", label="화면 열기", icon="➡️")
 
 st.divider()

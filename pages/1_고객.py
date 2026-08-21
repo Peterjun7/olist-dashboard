@@ -14,7 +14,7 @@ from utils.data_loader import load_csv, require_data, optional
 
 render_sidebar_footer()
 inject_kpi_style()
-st.title("고객")
+st.title("재구매율 분석을 위한 고객 클러스터링 대시보드")
 
 HINT_CL = "olist_customer_clustering_4.ipynb 맨 아래 export 셀을 실행하세요."
 HINT_FN = "olist_segment_funnel_retention.ipynb 맨 아래 export 셀을 실행하세요."
@@ -64,26 +64,26 @@ top2_names = "·".join(profile.sort_values("매출기여도(%)", ascending=False
 # ── KPI ──
 kpi1, kpi2, kpi3, kpi4 = st.columns(4)
 with kpi1:
-    kpi_card("분석 고객 수", f"{total_customers:,}명")
+    kpi_card("분석된 고객 수", f"{total_customers:,}명")
 with kpi2:
-    kpi_card("재구매율", f"{repeat['repeat_rate_all'].mean():.2f}%")
+    kpi_card("고객의 평균 재구매율", f"{repeat['repeat_rate_all'].mean():.2f}%")
 with kpi3:
-    kpi_card("이탈위험 고객", f"{dis_n:,}명",
-             f"배송 경험이 나쁜 배송실망 세그먼트 규모. 전체의 {dis_n/total_customers*100:.1f}%")
+    kpi_card("심각한 배송지연을 겪은 고객군", f"{dis_n:,}명",
+             f"전체의 {dis_n/total_customers*100:.1f}%")
 with kpi4:
-    kpi_card("상위 2개 세그먼트 매출", f"{top2:.1f}%",
+    kpi_card("매출이 큰 2개 고객 군집이 차지하는 비중", f"{top2:.1f}%",
              f"5개 세그먼트 중 매출 기여도가 가장 큰 2개({top2_names})의 합")
 
 st.divider()
 
 # ── 전역 세그먼트 필터 (아래 5개 차트 전부에 적용) ──
-st.markdown("**세그먼트 필터**")
+st.markdown("**고객 군집 선택**")
 show_only = st.pills(
     "세그먼트 선택", ORDER_KO, default=ORDER_KO, selection_mode="multi",
     label_visibility="collapsed",
 )
 if not show_only:
-    st.info("세그먼트를 하나 이상 선택하세요.")
+    st.info("고객 군집을 하나 이상 선택하세요.")
     st.stop()
 
 show_only_en = [k for k, v in SEG_KO.items() if v in show_only]
@@ -94,7 +94,7 @@ show_only_en = [k for k, v in SEG_KO.items() if v in show_only]
 col_r, col_p = st.columns(2)
 
 with col_r:
-    st.markdown("**세그먼트 프로필**")
+    st.markdown("**고객 군집별 특성 비교**")
     if radar is not None:
         radar["세그먼트"] = radar["Segment"].map(SEG_KO)
         radar_f = radar[radar["세그먼트"].isin(show_only)]
@@ -132,7 +132,7 @@ with col_r:
         st.info(f"데이터 없음. {HINT_CL}")
 
 with col_p:
-    st.markdown("**PCA 분포**")
+    st.markdown("**고객 군집별 PCA 분포**")
     if pca is not None:
         pca["세그먼트"] = pca["Segment"].map(SEG_KO)
         pca["hover"] = pca["세그먼트"].map(hover_map)
@@ -162,7 +162,7 @@ with col_p:
 col_m, col_gap, col_t = st.columns([1.2, 0.06, 1.2])
 
 with col_m:
-    st.markdown("**세그먼트 지도**")
+    st.markdown("**고객 군집들의 분포**")
     if cmap is not None:
         cmap["세그먼트"] = cmap["Segment"].map(SEG_KO)
         plot_df = cmap[cmap["세그먼트"].isin(show_only)]
@@ -180,7 +180,7 @@ with col_m:
                               hoverlabel=dict(font=dict(size=15)))
         st.plotly_chart(fig_map, width='stretch')
 
-        st.caption("고객 수 상위 도시 (세그먼트 구성)")
+        st.caption("도시별 고객 군집들이 차지하는 비율 비교")
         city_seg = (
             plot_df.groupby(["customer_city", "세그먼트"]).size()
             .reset_index(name="고객수")
@@ -211,7 +211,7 @@ with col_m:
         st.info(f"데이터 없음. {HINT_CL}")
 
 with col_t:
-    st.markdown("**세그먼트별 매출 추이**")
+    st.markdown("**고객 군집별 매출 변화 추이**")
     if monthly is not None and monthly_share is not None:
         monthly["month"] = pd.to_datetime(monthly["month"])
         monthly_share["month"] = pd.to_datetime(monthly_share["month"])

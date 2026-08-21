@@ -14,7 +14,7 @@ from utils.data_loader import load_csv, require_data, optional
 
 render_sidebar_footer()
 inject_kpi_style()
-st.title("매출")
+st.title("매출 예측 대시보드")
 
 HINT_V2 = "olist_forecast_v2.ipynb 맨 아래 export 셀을 실행하세요."
 HINT_DS = "olist_daily_sales_forecasting.ipynb 맨 아래 export 셀을 실행하세요."
@@ -42,7 +42,7 @@ kpi1, kpi2, kpi3, kpi4 = st.columns(4)
 with kpi1:
     kpi_card("이번 달 예상 매출", f"R$ {p['마감예상']:,.0f}", f"구간 {p['하한']:,.0f} ~ {p['상한']:,.0f}")
 with kpi2:
-    kpi_card("MTD 확정 실적", f"R$ {p['MTD실적']:,.0f}", f"{int(p['경과일'])}일 경과 / 잔여 {int(p['잔여일'])}일")
+    kpi_card("이번 달 누적 매출", f"R$ {p['MTD실적']:,.0f}", f"{int(p['경과일'])}일 경과 / 잔여 {int(p['잔여일'])}일")
 with kpi3:
     kpi_card("전월 대비 매출 증가분", f"{p['목표대비(%)']:.1f}%", "목표는 직전월 실적으로 대체한 가정값")
 with kpi4:
@@ -53,11 +53,11 @@ st.divider()
 # ── 기준 선택 ──
 st.markdown("**기준 선택**")
 dimension = st.radio(
-    "기준", ["월별(페이싱)", "일주일 예측", "지역별 일주일 예측"],
+    "기준", ["월별", "일주일 예측", "지역별 일주일 예측"],
     horizontal=True, label_visibility="collapsed",
 )
 
-if dimension == "월별(페이싱)":
+if dimension == "월별":
     col_a, col_b = st.columns([2, 3])
     with col_a:
         st.markdown("**월별 매출 추이**")
@@ -85,7 +85,7 @@ if dimension == "월별(페이싱)":
         delta = p["목표대비(%)"] - 100
         direction = "증가" if delta >= 0 else "감소"
         fig_donut = go.Figure(go.Pie(
-            labels=["MTD 확정 실적", "잔여일 예측"],
+            labels=["이번 달 누적 매출", "잔여일 동안의 매출 예측"],
             values=[p["MTD실적"], remain],
             hole=0.55,
             marker=dict(colors=["#444441", WARNING_COLOR]),
@@ -227,7 +227,7 @@ with col_c:
         st.info(f"데이터 없음. {HINT_V2}")
 
 with col_s:
-    st.caption("판매자별 매출 집중도 (구간별)")
+    st.caption("상위 판매자가 매출을 얼마나 차지하나")
     if seller_decile is not None:
         fig_sel = go.Figure()
         fig_sel.add_trace(go.Bar(
@@ -236,7 +236,7 @@ with col_s:
             hovertemplate="상위 %{x} 판매자<br>매출비중: %{y:.1f}%<extra></extra>",
         ))
         fig_sel.update_layout(template="plotly_white", font=CHART_FONT, height=380,
-                               xaxis_title="판매자 구간 (매출순)", yaxis_title="매출비중(%)",
+                               xaxis_title="판매자 그룹 (매출 높은 순 10%씩)", yaxis_title="매출비중(%)",
                                margin=dict(l=10, r=10, t=10, b=70),
                                hoverlabel=dict(font=dict(size=13)))
         st.plotly_chart(fig_sel, width='stretch')
@@ -244,7 +244,7 @@ with col_s:
         st.info(f"데이터 없음. {HINT_V2}")
 
 with col_r:
-    st.caption("지역별 매출")
+    st.caption("매출 상위 도시들의 매출은 얼마일까")
     if region_rev is not None:
         top_region = region_rev.head(10)
         fig_reg = px.bar(top_region, x="customer_state", y="revenue",
@@ -264,12 +264,12 @@ with col_r:
 st.divider()
 
 # ── 캘린더 효과 ──
-st.markdown("**캘린더 효과**")
+st.markdown("**날짜에 따라 매출이 얼마나 다른가**")
 if calendar_effect is not None:
     col_w, col_h, col_bf = st.columns(3)
 
     with col_w:
-        st.caption("요일 효과")
+        st.caption("평일 vs 주말 매출")
         sub = calendar_effect[calendar_effect["그룹"] == "요일"]
         fig_w = go.Figure()
         fig_w.add_trace(go.Bar(
@@ -278,13 +278,13 @@ if calendar_effect is not None:
             hovertemplate="%{x}<br>평균 매출: R$ %{y:,.0f}<extra></extra>",
         ))
         fig_w.update_layout(template="plotly_white", font=CHART_FONT, height=340,
-                             yaxis_title="평균 일 매출 (R$)",
+                             yaxis_title="하루 평균 매출(R$)",
                              margin=dict(l=10, r=10, t=10, b=10),
                              hoverlabel=dict(font=dict(size=15)))
         st.plotly_chart(fig_w, width='stretch')
 
     with col_h:
-        st.caption("공휴일 효과")
+        st.caption("평소 vs 공휴일 매출")
         sub = calendar_effect[calendar_effect["그룹"] == "공휴일"]
         fig_h = go.Figure()
         fig_h.add_trace(go.Bar(
@@ -293,24 +293,24 @@ if calendar_effect is not None:
             hovertemplate="%{x}<br>평균 매출: R$ %{y:,.0f}<extra></extra>",
         ))
         fig_h.update_layout(template="plotly_white", font=CHART_FONT, height=340,
-                             yaxis_title="평균 일 매출 (R$)",
+                             yaxis_title="하루 평균 매출(R$)",
                              margin=dict(l=10, r=10, t=10, b=10),
                              hoverlabel=dict(font=dict(size=15)))
         st.plotly_chart(fig_h, width='stretch')
 
     with col_bf:
-        st.caption("블랙프라이데이 효과")
+        st.caption("평소 vs 블랙프라이데이 매출")
         if bf_effect is not None:
             b = bf_effect.iloc[0]
             fig_bf = go.Figure()
             fig_bf.add_trace(go.Bar(
-                x=["평소(전체)", "블랙프라이데이"],
+                x=["평소", "블랙프라이데이"],
                 y=[b["평소매출"], b["블랙프라이데이매출"]],
                 marker_color=["#B4B2A9", WARNING_COLOR],
                 hovertemplate="%{x}<br>평균 매출: R$ %{y:,.0f}<extra></extra>",
             ))
             fig_bf.update_layout(template="plotly_white", font=CHART_FONT, height=340,
-                                  yaxis_title="평균 일 매출 (R$)",
+                                  yaxis_title="하루 평균 매출(R$)",
                                   margin=dict(l=10, r=10, t=10, b=10),
                                   hoverlabel=dict(font=dict(size=15)))
             st.plotly_chart(fig_bf, width='stretch')
