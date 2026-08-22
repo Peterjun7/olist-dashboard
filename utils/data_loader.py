@@ -7,11 +7,14 @@ DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
 
 
 @st.cache_data
-def load_csv(relative_path):
-    full_path = os.path.join(DATA_DIR, relative_path)
-    if not os.path.exists(full_path):
-        return None
-    return pd.read_csv(full_path)
+def load_csv(path):
+    full_path = f"data/{path}"   # ← 이 줄은 원래 있던 경로 조합 방식 그대로 두세요 (다를 수 있음)
+    for enc in ["utf-8", "cp949", "euc-kr"]:
+        try:
+            return pd.read_csv(full_path, encoding=enc)
+        except UnicodeDecodeError:
+            continue
+    return pd.read_csv(full_path, encoding="latin1")
 
 
 def optional(relative_path):

@@ -31,8 +31,8 @@ ORDER_KO = [SEG_KO[s] for s in SEG_ORDER]
 
 sla = load_csv("delivery/sla_table_by_state.csv")
 require_data(sla, HINT)
-# 원본 CSV 헤더의 한글 인코딩이 깨져 있어(예: '평균소요일' 등이 손상된 바이트로 저장됨)
-# 컬럼 이름이 아닌 위치(순서) 기준으로 이름을 다시 지정해 인코딩 문제를 우회
+# 원본 CSV 헤더 텍스트가 인코딩 오류로 복구 불가능하게 깨져 있어(파일 자체 문제),
+# 컬럼명이 아닌 위치(순서) 기준으로 이름을 다시 지정
 sla = sla.iloc[:, :5]
 sla.columns = ["customer_state", "평균소요일", "주문의 80%가 배송 완료되는 시간", "주문건수", "초과율(%)"]
 
@@ -70,7 +70,7 @@ dimension = st.radio(
 )
 
 seg_filter = ORDER_KO
-if dimension == "세그먼트별":
+if dimension == "고객 군집별":
     seg_filter = st.pills(
         "세그먼트 선택", ORDER_KO, default=ORDER_KO, selection_mode="multi",
         label_visibility="collapsed",
@@ -169,7 +169,7 @@ col_reach, col_days = st.columns(2)
 
 with col_reach:
     st.markdown(f"**구간별 상품 배송 완료율 ({dimension})**")
-    if dimension == "세그먼트별":
+    if dimension == "고객 군집별":
         if seg_reach is not None:
             seg_reach["세그먼트"] = seg_reach["Segment"].map(SEG_KO)
             df = seg_reach[seg_reach["세그먼트"].isin(seg_filter)]
@@ -240,7 +240,7 @@ with col_days:
         else:
             st.info(f"데이터 없음. {HINT}")
 
-if dimension == "고객 군집멸":
+if dimension == "고객 군집별":
     st.caption("shipped → delivered에서 고객 군집 간 배송소요일이 크게 벌어짐.")
 elif dimension == "상품 카테고리별":
     st.caption("상품 카테고리 간 배송 완료율·소요일 차이는 지역 간 차이에 비해 미미함.")
