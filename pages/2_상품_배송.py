@@ -31,10 +31,12 @@ ORDER_KO = [SEG_KO[s] for s in SEG_ORDER]
 
 sla = load_csv("delivery/sla_table_by_state.csv")
 require_data(sla, HINT)
-# 원본 CSV 헤더 텍스트가 인코딩 오류로 복구 불가능하게 깨져 있어(파일 자체 문제),
-# 컬럼명이 아닌 위치(순서) 기준으로 이름을 다시 지정
-sla = sla.iloc[:, :5]
-sla.columns = ["customer_state", "평균소요일", "주문의 80%가 배송 완료되는 시간", "주문건수", "초과율(%)"]
+sla = sla.rename(columns={
+    "avg_days": "평균소요일",
+    "p80_days": "주문의 80%가 배송 완료되는 시간",
+    "order_count": "주문건수",
+    "violation_rate_pct": "초과율(%)",
+})
 
 seg_reach = optional("delivery/seg_funnel_reach.csv")
 seg_days = optional("delivery/seg_stage_days.csv")
